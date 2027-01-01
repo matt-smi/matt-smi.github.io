@@ -15,6 +15,7 @@ export async function getPosts() {
   });
 }
 
+// Posts marked "unlisted: true" keep their page but stay off the list.
 export async function loadMetadata() {
   const names = await loadFiles();
   const files = await Promise.all(
@@ -22,6 +23,7 @@ export async function loadMetadata() {
   );
   return files
     .map((file) => matter(file).data)
+    .filter((post) => !post.unlisted)
     .sort((f1, f2) => {
       const d1 = new Date(f1.date);
       const d2 = new Date(f2.date);

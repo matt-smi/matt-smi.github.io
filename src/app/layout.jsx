@@ -1,6 +1,8 @@
 import { Inter } from "next/font/google";
 import { Navbar, Footer } from "@/components/Navigation";
 import KeyboardNavigator from "@/components/KeyboardNavigator";
+import { motionScript } from "@/lib/motion";
+import { themeScript } from "@/lib/theme";
 
 import "./globals.css";
 import "./code-themes.css";
@@ -18,9 +20,12 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={inter.className}>
-      <KeyboardNavigator />
+    <html lang="en" className={inter.className} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `${themeScript};${motionScript}` }} />
+      </head>
       <body>
+        <KeyboardNavigator />
         <Navbar />
         <main>{children}</main>
         <Footer />

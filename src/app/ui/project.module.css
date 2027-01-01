@@ -1,0 +1,52 @@
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 1rem;
+  align-items: baseline;
+}
+
+/* On a parent, --highlight colours the name, tech and dates, and
+   --highlight-text the description. */
+.name {
+  color: var(--highlight, inherit);
+  font-weight: 600;
+  transition: color 0.15s;
+
+  a {
+    text-decoration: underline;
+    text-decoration-color: var(--highlight, var(--text-two));
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+  }
+
+  a:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+.desc {
+  color: var(--highlight-text, var(--text-two));
+  transition: color 0.15s;
+}
+
+.meta {
+  color: var(--highlight, var(--text-two));
+  transition: color 0.15s;
+  font-size: smaller;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.desc:last-child {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 40rem) {
+  .item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .meta {
+    text-align: left;
+  }
+}

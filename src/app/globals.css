@@ -41,13 +41,34 @@ a {
   font-variation-settings: "FILL" 0, "wght" 100, "GRAD" 0, "opsz" 24;
 } */
 
+/* light-dark() follows color-scheme: the system's by default, or the one
+ * pinned by data-theme (see src/lib/theme.js). */
 :root {
-  --gray-one: #1a1a1a;
-  --gray-two: #3e3e3e;
-  --gray-three: #232323;
-  --secondary: #02bcf5;
-  --text-one: #e5e5e5;
-  --text-two: #a0a0a0;
+  color-scheme: light dark;
+
+  --gray-one: light-dark(#f5f4f0, #1a1a1a);
+  --gray-two: light-dark(#c4c1b6, #3e3e3e);
+  --gray-three: light-dark(#e9e7e0, #232323);
+  --secondary: light-dark(#0b7a43, #7cc79a);
+  --line-width: 1.25;
+  --text-one: light-dark(#121211, #e5e5e5);
+  --text-two: light-dark(#45433e, #a0a0a0);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --line-width: 1.5;
+}
+
+/* Thin lines look fainter on a light background, so draw them thicker. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --line-width: 1.5;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 :root {
@@ -105,8 +126,50 @@ a {
   text-decoration: none;
 }
 
-a:hover {
+a:hover,
+.toggle:hover {
   color: var(--secondary);
+}
+
+a:focus-visible,
+.toggle:focus-visible {
+  outline: 2px solid var(--secondary);
+  outline-offset: 3px;
+}
+
+.toggles {
+  position: absolute;
+  top: 1.625rem;
+  right: 1rem;
+  display: flex;
+}
+
+.toggle {
+  display: flex;
+  padding: 0.5rem;
+  border: 0;
+  background: none;
+  color: var(--text-two);
+  cursor: pointer;
+
+  svg {
+    display: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+:root:not([data-motion]) .motion-toggle [data-icon="pause"],
+:root[data-motion="off"] .motion-toggle [data-icon="play"],
+:root:not([data-theme]) .theme-toggle [data-icon="system"],
+:root[data-theme="light"] .theme-toggle [data-icon="light"],
+:root[data-theme="dark"] .theme-toggle [data-icon="dark"] {
+  display: block;
 }
 
 .data {
@@ -122,6 +185,22 @@ header {
   color: var(--text-two);
   text-align: center;
   margin: 2rem 0 1rem;
+}
+
+@media (max-width: 24rem) {
+  .toggles {
+    right: 0.5rem;
+  }
+
+  .toggle {
+    padding: 0.5rem 0.25rem;
+  }
+
+  header {
+    justify-content: flex-start;
+    gap: 0.75rem;
+    padding-left: 1rem;
+  }
 }
 
 footer {
@@ -151,6 +230,14 @@ footer {
     li {
       margin-right: 1rem;
     }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
   }
 }
 

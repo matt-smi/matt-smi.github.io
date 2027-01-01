@@ -1,65 +1,46 @@
-#intro {
+.hero {
+  padding: 2rem 0;
+
+  h1 {
+    margin: 0;
+  }
+}
+
+.accent {
   color: var(--secondary);
 }
 
-.edu-item {
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  position: relative;
-  padding: 0.25rem 0;
+.company {
+  text-decoration: underline;
+  text-decoration-color: var(--text-two);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  transition: color 0.15s;
 
-  .degree-stack {
-    display: flex;
-    flex-direction: column;
-    padding-right: 0.5rem;
-    background-color: var(--gray-one);
-  }
-
-  .date {
-    padding-left: 0.5rem;
-    background-color: var(--gray-one);
-  }
-
-  .school-name {
-    color: var(--text-two);
-    font-size: smaller;
+  &:hover {
+    text-decoration-color: currentColor;
   }
 }
 
-.edu-item::before {
-  content: "";
-  position: absolute;
-  top: 30%;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background-color: var(--text-two);
-  z-index: -1;
+.projects {
+  padding: 2rem 0;
+  border-top: 1px solid var(--gray-two);
 }
 
-.job-list {
-  list-style-type: none;
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-  margin: 0;
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.25rem;
+  list-style: none;
+}
 
-  .job {
-    padding: 0.1rem 0 1rem;
+.more {
+  display: inline-block;
+  margin-top: 2.25rem;
+}
 
-    .job-desc {
-      margin: 0.5rem 0 0.5rem;
-      color: var(--text-two);
-    }
-
-    .job-role {
-      font-size: smaller;
-      padding-bottom: 0.5rem;
-    }
-  }
-
-  .job:hover {
-    color: var(--secondary);
+@media (max-width: 40rem) {
+  .hero {
+    padding-top: 1rem;
   }
 }

@@ -1,9 +1,11 @@
 import Link from "next/link";
+import MotionToggle from "@/components/MotionToggle";
+import ThemeToggle from "@/components/ThemeToggle";
 
 const contact = {
   email: "mailto:magsubc@student.ubc.ca",
   linkedin: "https://www.linkedin.com/in/matthew-ag-smith/",
-  github: "https://github.com/matts421",
+  github: "https://github.com/matt-smi",
 };
 
 export const Navbar = () => {
@@ -12,6 +14,10 @@ export const Navbar = () => {
       <Link href="/">[h] home</Link>
       <Link href="/projects">[p] projects</Link>
       <Link href="/blog">[b] blog</Link>
+      <div className="toggles">
+        <MotionToggle />
+        <ThemeToggle />
+      </div>
     </header>
   );
 };

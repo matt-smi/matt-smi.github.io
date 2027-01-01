@@ -20,8 +20,8 @@ export default async function Blog() {
                   }}
                 >
                   <Link href={`/blog/${post.slug}`}>{post.title}</Link>
-                  <div style={{ minWidth: "4rem", paddingLeft: "1rem" }}>
-                    <em>{post.date.substring(0, 5)}</em>
+                  <div style={{ paddingLeft: "1rem", whiteSpace: "nowrap" }}>
+                    <em>{post.date.replace(/\d\d(\d\d)$/, "$1")}</em>
                   </div>
                 </div>
               </li>

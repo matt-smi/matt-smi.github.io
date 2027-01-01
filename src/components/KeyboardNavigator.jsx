@@ -8,6 +8,11 @@ const KeyboardNavigator = () => {
 
   useEffect(() => {
     const handleKeyDown = (event) => {
+      // Leave browser shortcuts such as Cmd+P alone.
+      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) {
+        return;
+      }
+
       switch (event.key) {
         case "b":
           router.push("/blog");

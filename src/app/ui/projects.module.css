@@ -1,28 +1,74 @@
-.grid {
+.year {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 1rem;
-}
+  grid-template-columns: 6rem minmax(0, 1fr);
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--gray-two);
 
-.project {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--gray-two);
-  padding: 1rem;
-
-  .text {
+  h2 {
     margin: 0;
-    padding: 0.25rem 0 1rem;
     color: var(--text-two);
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: inherit;
   }
 
-  .ital {
-    font-size: smaller;
+  ul {
+    display: grid;
+    gap: 1.5rem;
+    list-style: none;
+  }
+
+  li {
+    position: relative;
+  }
+
+  li::before {
+    content: "";
+    position: absolute;
+    inset: 0.25rem auto 0.25rem -1rem;
+    border-left: 2px solid var(--highlight, transparent);
+    transition: border-color 0.15s;
+  }
+
+  li:focus-within {
+    --highlight: var(--secondary);
+    --highlight-text: var(--text-one);
   }
 }
 
-.project:hover {
-  color: var(--secondary);
-  border: 1px solid var(--secondary);
-  transform: scale(1.05);
+@media (hover: hover) {
+  .year li:hover {
+    --highlight: var(--secondary);
+    --highlight-text: var(--text-one);
+  }
+}
+
+/* Without a mouse, the project crossing the middle of the screen lights up. */
+@media (hover: none) {
+  @supports (animation-timeline: view()) {
+    .year li {
+      animation: highlight linear;
+      animation-timeline: view(block 50% 50%);
+    }
+  }
+}
+
+@keyframes highlight {
+  from,
+  to {
+    --highlight: var(--secondary);
+    --highlight-text: var(--text-one);
+  }
+}
+
+.note {
+  color: var(--text-two);
+  font-size: smaller;
+}
+
+@media (max-width: 40rem) {
+  .year {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
 }

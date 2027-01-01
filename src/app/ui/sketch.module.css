@@ -1,0 +1,121 @@
+.sketch {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin-top: 1rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  /* Let a thumb scroll past; quick double taps shouldn't zoom the page. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+
+  svg {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    fill: none;
+    stroke: var(--secondary);
+    stroke-width: var(--line-width);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  svg:not([data-drawn]) {
+    opacity: 0;
+  }
+
+  svg[data-drawn="in"] {
+    animation: draw-in 1.6s 0.15s ease-in-out backwards;
+  }
+
+  [data-fill="background"] {
+    fill: var(--gray-one);
+  }
+
+  [data-fill="accent"] {
+    fill: var(--secondary);
+  }
+
+  text {
+    fill: var(--text-two);
+    stroke: none;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Only the waveform isn't a button: its loudest noise may spill out. */
+div.sketch svg {
+  overflow: visible;
+}
+
+.ring {
+  display: none;
+  color: var(--secondary);
+}
+
+/* With a mouse, a ring replaces the cursor. */
+@media (hover: hover) and (pointer: fine) {
+  .sketch:has(.ring) {
+    cursor: none;
+  }
+
+  .ring {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+
+    &::before {
+      content: "";
+      position: absolute;
+      width: 1rem;
+      height: 1rem;
+      margin: -0.5rem;
+      border: 2px solid currentColor;
+      border-radius: 50%;
+      box-sizing: border-box;
+      transition: scale 0.1s;
+    }
+  }
+
+  .sketch:hover .ring {
+    opacity: 1;
+  }
+
+  .sketch:active .ring::before {
+    scale: 0.6;
+  }
+}
+
+button.sketch:focus-visible {
+  outline: 2px solid var(--secondary);
+  outline-offset: 4px;
+}
+
+/* A soft edge sweeps across: the mask is opaque on the left, clear on the
+   right, and more than twice as wide as the drawing. */
+@keyframes draw-in {
+  from,
+  to {
+    mask-image: linear-gradient(to right, #000 46%, transparent 54%);
+    mask-size: 220% 100%;
+    mask-repeat: no-repeat;
+  }
+
+  from {
+    mask-position: 100% 0;
+  }
+
+  to {
+    mask-position: 0 0;
+  }
+}

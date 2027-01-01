@@ -1,0 +1,21 @@
+.lost {
+  margin: 4rem 0;
+  text-align: center;
+
+  h1 {
+    margin: 2.5rem 0 1rem;
+    font-size: 1.25rem;
+    font-weight: 400;
+  }
+
+  > a {
+    text-decoration: underline;
+    text-decoration-color: var(--text-two);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+  }
+
+  > a:hover {
+    text-decoration-color: currentColor;
+  }
+}
