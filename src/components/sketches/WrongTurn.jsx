@@ -1,13 +1,19 @@
 "use client";
 
 import { getMotion } from "@/lib/motion";
-import { BONE, BOT } from "./Hockey";
+import Bonehead from "./Bonehead";
 import Sketch from "./Sketch";
+import { clamp, findParts, show, smooth } from "./shared";
 
 const HEIGHT = 170;
 const WIDTH = 270; // of the drawing below, before scaling
 const MAX_SCALE = 1.7;
 const FEET = 94;
+const BELOW = 4; // space under its feet
+const BOT = { x: 34, scale: 1.4 };
+const JUMP = { height: 7, seconds: 0.45 };
+const BROWS = 0.15; // seconds to raise them
+const GROW = { seconds: 0.35, overshoot: 0.25 }; // the bubble
 
 // Seconds from the start.
 const STARTLED = 2.9;
@@ -31,9 +37,7 @@ const GLANCES = [
   [0.5, 0], [0.9, -2.5], [1.6, -2.5], [2.1, 2.5], [2.6, 2.5], [2.85, 0],
 ];
 const BLINKS = [1.25, 2.72];
-
-const clamp = (value) => Math.min(Math.max(value, 0), 1);
-const smooth = (t) => t * t * (3 - 2 * t);
+const BLINK = 0.12; // seconds
 
 function glance(time) {
   const i = GLANCES.findIndex(([at]) => time < at);
@@ -45,13 +49,7 @@ function glance(time) {
 
 // Bonehead looks around, gets a fright, and says 404. It plays once.
 function create(svg) {
-  const scene = svg.querySelector("[data-part=scene]");
-  const bot = svg.querySelector("[data-part=bot]");
-  const eyes = svg.querySelector("[data-part=eyes]");
-  const brows = svg.querySelector("[data-part=brows]");
-  const mouth = svg.querySelector("[data-part=mouth]");
-  const fright = svg.querySelector("[data-part=fright]");
-  const bubble = svg.querySelector("[data-part=bubble]");
+  const { scene, bot, eyes, brows, mouth, fright, bubble } = findParts(svg);
   const digits = [...svg.querySelectorAll("[data-part=digit]")];
   const lengths = digits.map((digit) => digit.getTotalLength());
 
@@ -60,32 +58,29 @@ function create(svg) {
     matchMedia("(prefers-reduced-motion: reduce)").matches;
   let time = still ? END : 0;
 
-  const show = (element, shown) =>
-    element.setAttribute("visibility", shown ? "visible" : "hidden");
-
   return {
     draw(width) {
       const scale = Math.min(width / WIDTH, MAX_SCALE);
       scene.setAttribute(
         "transform",
-        `translate(${(width - WIDTH * scale) / 2} ${HEIGHT - 4 - FEET * scale}) scale(${scale})`
+        `translate(${(width - WIDTH * scale) / 2} ${HEIGHT - BELOW - FEET * scale}) scale(${scale})`
       );
 
       const startled = time >= STARTLED;
-      const jump = clamp((time - STARTLED) / 0.45);
+      const jump = clamp((time - STARTLED) / JUMP.seconds);
       bot.setAttribute(
         "transform",
-        `translate(34 ${(FEET - 7 * Math.sin(jump * Math.PI)).toFixed(1)}) scale(1.4)`
+        `translate(${BOT.x} ${(FEET - JUMP.height * Math.sin(jump * Math.PI)).toFixed(1)}) scale(${BOT.scale})`
       );
       const look = glance(time);
-      const blink = BLINKS.some((at) => time >= at && time < at + 0.12);
+      const blink = BLINKS.some((at) => time >= at && time < at + BLINK);
       const lid = blink ? "h0.01" : "v2";
       eyes.setAttribute(
         "d",
         `M${(-6 + look).toFixed(1)} -25${lid}M${(6 + look).toFixed(1)} -25${lid}`
       );
       // Flat while it looks around, then up they go.
-      const raised = smooth(clamp((time - STARTLED) / 0.15));
+      const raised = smooth(clamp((time - STARTLED) / BROWS));
       const browY = (-28.3 - 2 * raised).toFixed(1);
       const arch = (-0.3 - 1.5 * raised).toFixed(1);
       brows.setAttribute(
@@ -96,8 +91,8 @@ function create(svg) {
       show(fright, startled);
 
       // The bubble grows out of its tail, a little too far, then settles.
-      const grown = clamp((time - SPEAKS) / 0.35);
-      const size = grown + 0.25 * Math.sin(grown * Math.PI) * grown;
+      const grown = clamp((time - SPEAKS) / GROW.seconds);
+      const size = grown + GROW.overshoot * Math.sin(grown * Math.PI) * grown;
       bubble.setAttribute(
         "transform",
         `translate(${TIP.x} ${TIP.y}) scale(${size.toFixed(3)}) translate(${-TIP.x} ${-TIP.y})`
@@ -130,8 +125,7 @@ export default function WrongTurn() {
     >
       <g data-part="scene" visibility="hidden">
         <g data-part="bot" visibility="visible">
-          <path d={BOT} />
-          <path data-fill="background" d={BONE} />
+          <Bonehead />
           <path data-part="eyes" />
           <path data-part="brows" strokeWidth="1" />
           <circle data-part="mouth" cy="-19" r="1.3" />

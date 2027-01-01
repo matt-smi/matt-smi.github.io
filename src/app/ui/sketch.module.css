@@ -17,6 +17,8 @@
   svg {
     display: block;
     width: 100%;
+    height: var(--height);
+    will-change: transform; /* its own layer: redraws leave the page alone */
     overflow: hidden;
     fill: none;
     stroke: var(--secondary);
@@ -49,51 +51,45 @@
   }
 }
 
+/* Once a finger is playing, its drags aim instead of scrolling. */
+.sketch[data-focused] {
+  touch-action: none;
+}
+
+@media (max-width: 40rem) {
+  .sketch svg {
+    height: var(--phone-height);
+  }
+}
+
 /* Only the waveform isn't a button: its loudest noise may spill out. */
 div.sketch svg {
   overflow: visible;
 }
 
-.ring {
-  display: none;
-  color: var(--secondary);
+/* With a mouse, the cursor is a ring. It's a real cursor and not an element that
+   follows the mouse, which would always trail behind it. An image can't use
+   var(--secondary), so its light and dark values are repeated here. */
+.sketch[data-ring] {
+  --ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='10' cy='10' r='7' fill='none' stroke='%230b7a43' stroke-width='2'/%3E%3C/svg%3E");
+  --ring-pressed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='10' cy='10' r='4' fill='none' stroke='%230b7a43' stroke-width='2'/%3E%3C/svg%3E");
+  cursor: var(--ring) 10 10, crosshair;
 }
 
-/* With a mouse, a ring replaces the cursor. */
-@media (hover: hover) and (pointer: fine) {
-  .sketch:has(.ring) {
-    cursor: none;
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .sketch[data-ring] {
+    --ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='10' cy='10' r='7' fill='none' stroke='%237cc79a' stroke-width='2'/%3E%3C/svg%3E");
+    --ring-pressed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='10' cy='10' r='4' fill='none' stroke='%237cc79a' stroke-width='2'/%3E%3C/svg%3E");
   }
+}
 
-  .ring {
-    position: absolute;
-    top: 0;
-    left: 0;
-    display: block;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.15s;
+:root[data-theme="dark"] .sketch[data-ring] {
+  --ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='10' cy='10' r='7' fill='none' stroke='%237cc79a' stroke-width='2'/%3E%3C/svg%3E");
+  --ring-pressed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='10' cy='10' r='4' fill='none' stroke='%237cc79a' stroke-width='2'/%3E%3C/svg%3E");
+}
 
-    &::before {
-      content: "";
-      position: absolute;
-      width: 1rem;
-      height: 1rem;
-      margin: -0.5rem;
-      border: 2px solid currentColor;
-      border-radius: 50%;
-      box-sizing: border-box;
-      transition: scale 0.1s;
-    }
-  }
-
-  .sketch:hover .ring {
-    opacity: 1;
-  }
-
-  .sketch:active .ring::before {
-    scale: 0.6;
-  }
+.sketch[data-ring]:active {
+  cursor: var(--ring-pressed) 10 10, crosshair;
 }
 
 button.sketch:focus-visible {

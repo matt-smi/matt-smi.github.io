@@ -1,13 +1,19 @@
 "use client";
 
 import Sketch, { HEIGHT } from "./Sketch";
+import { findParts, mix, smooth } from "./shared";
 
 const GROUND = HEIGHT - 14;
+const CURVE = 9; // how much lower the ground is at the sides
 const REACH = 26; // how close the pointer has to get to pick up a part
 const TILT = 14; // degrees the wreck leans
 const SINK = 9; // the bare hull sits lower, without its engine and fins
 const ATTACH = 0.45; // seconds for a part to fly home
-const LAUNCH = 2.2;
+const LIFT = 26; // how high a part arcs on its way
+const REST = 6; // a loose part's centre, above the ground
+const LAUNCH = 2.2; // seconds, including the rumble
+const RUMBLE = { seconds: 0.5, pace: 90, size: 0.7 };
+const HEADING = 78; // degrees the ship turns as it leaves
 const AWAY = 0.7;
 const LANDING = 0.6;
 
@@ -32,11 +38,8 @@ const stars = [
   [0.9, 0.08], [0.96, 0.4, 3],
 ];
 
-const mix = (a, b, t) => a + (b - a) * t;
-const smooth = (t) => t * t * (3 - 2 * t);
-
 // The horizon curves away on both sides, to feel like a small planet.
-const groundAt = (x, width) => GROUND + 9 * ((2 * x) / width - 1) ** 2;
+const groundAt = (x, width) => GROUND + CURVE * ((2 * x) / width - 1) ** 2;
 
 function scatter(first = false) {
   const order = first
@@ -56,9 +59,7 @@ function scatter(first = false) {
 // Moving over a part (or pressing anywhere) puts it back on the ship. Once it's
 // whole, the ship leaves, and another one crashes.
 function create(svg) {
-  const ground = svg.querySelector("[data-part=ground]");
-  const ship = svg.querySelector("[data-part=ship]");
-  const flame = svg.querySelector("[data-part=flame]");
+  const { ground, ship, flame } = findParts(svg);
   const pieces = [...svg.querySelectorAll("[data-part=piece]")];
 
   let state = "wreck"; // wreck, launch, away or landing
@@ -81,13 +82,17 @@ function create(svg) {
       return { x: 0, y: -HEIGHT * 1.4 * (1 - t * t), heading: 0 };
     }
     if (state !== "launch") return { x: 0, y: 0, heading: 0 };
-    const rumble = time < 0.5 ? Math.sin(time * 90) * 0.7 : 0;
-    const t = Math.max(time - 0.5, 0) / (LAUNCH - 0.5);
+    const rumble =
+      time < RUMBLE.seconds
+        ? Math.sin(time * RUMBLE.pace) * RUMBLE.size
+        : 0;
+    const t =
+      Math.max(time - RUMBLE.seconds, 0) / (LAUNCH - RUMBLE.seconds);
     const turn = smooth(Math.min(t * 1.6, 1));
     return {
       x: rumble + (width / 2 + 60) * t ** 2.4,
       y: -30 * smooth(Math.min(t * 1.5, 1)) - 20 * t * t,
-      heading: 78 * turn,
+      heading: HEADING * turn,
     };
   };
 
@@ -134,8 +139,8 @@ function create(svg) {
         const homeX = shipX + hx * Math.cos(radians) - hy * Math.sin(radians);
         const homeY = shipY + hx * Math.sin(radians) + hy * Math.cos(radians);
         const restX = middle + part.spot * width;
-        const restY = groundAt(restX, width) - 6;
-        const lift = 26 * Math.sin(Math.PI * t);
+        const restY = groundAt(restX, width) - REST;
+        const lift = LIFT * Math.sin(Math.PI * t);
         pieces[i].setAttribute(
           "transform",
           `translate(${mix(restX, homeX, t).toFixed(1)} ${(mix(restY, homeY, t) - lift).toFixed(1)}) rotate(${mix(part.angle, angle, t).toFixed(1)})`

@@ -5,20 +5,26 @@ import { getMotion, subscribeMotion } from "@/lib/motion";
 import styles from "@/app/ui/sketch.module.css";
 
 export const HEIGHT = 88;
+const FIRST_FRAME = 1 / 60; // seconds
+const LONGEST_FRAME = 0.05; // so nothing jumps after a hiccup
+const ENTRANCE = 0.4; // how much has to be on screen to draw it in
 
 /**
- * A line drawing that stays still until you hover over or press it, and keeps
- * its state when you leave. Pausing animations puts it back to
- * the first frame, as only a picture.
+ * A line drawing that you can hover over or press. It keeps its state when you
+ * leave, and only runs while it's on screen and `step` has something to move.
+ * Pausing animations puts it back to the first frame, as only a picture.
  *
  * `create(svg)` returns:
- *   draw(width)                       draw the current state
- *   step(seconds, pointer, travel, width)
- *                                     advance; return true to keep going after
- *                                     the pointer leaves. `pointer` is {x, y} or
+ *   draw(width, height)               draw the current state
+ *   step(seconds, pointer, travel, width, height)
+ *                                     advance; return true to keep going without
+ *                                     a pointer. `pointer` is {x, y} or
  *                                     null, `travel` the pixels it moved.
- *   press(point)                      optional; clicked, tapped or Enter/Space.
+ *   press(point, width, height)       optional; clicked, tapped or Enter/Space.
  *                                     `point` is null from the keyboard.
+ *   focus()                           optional; a finger landed on an `aimable`
+ *                                     sketch, which has its attention until
+ *                                     leave().
  *   leave()                           optional; attention moved elsewhere: the
  *                                     mouse left, or there was a scroll, a tap
  *                                     outside, or a switch of window.
@@ -26,19 +32,25 @@ export const HEIGHT = 88;
  * The first time it's on screen, the drawing is drawn in from left to right,
  * unless `drawn` is set or animations are paused.
  *
+ * With `aimable`, a finger drags to aim and lifts to press. The first touch can
+ * still scroll the page; after that, drags belong to the sketch until leave().
+ *
+ * `phoneHeight` replaces `height` on narrow screens.
+ *
  * Over a sketch the mouse becomes a ring, unless it isn't `hoverable`.
  */
 export default function Sketch({
   create,
   label,
   height = HEIGHT,
+  phoneHeight = height,
   pressable = false,
+  aimable = false,
   hoverable = true,
   drawn = false,
   children,
 }) {
   const svgRef = useRef(null);
-  const ringRef = useRef(null);
   const paused =
     useSyncExternalStore(subscribeMotion, getMotion, () => "on") === "off";
 
@@ -47,6 +59,7 @@ export default function Sketch({
     const target = svg.parentElement;
     let sketch = create(svg);
     let width = 0;
+    let tall = height; // the height now, which depends on the screen
     let pointer = null;
     let input = null; // the last kind of pointer used
     let previous = null;
@@ -57,11 +70,15 @@ export default function Sketch({
     let paused = getMotion() === "off";
 
     const tick = (now) => {
-      const seconds = last === null ? 0 : Math.min((now - last) / 1000, 0.05);
+      // The first frame moves too, so that a press shows right away.
+      const seconds =
+        last === null
+          ? FIRST_FRAME
+          : Math.min((now - last) / 1000, LONGEST_FRAME);
       last = now;
-      const busy = sketch.step(seconds, pointer, travel, width);
+      const busy = sketch.step(seconds, pointer, travel, width, tall);
       travel = 0;
-      sketch.draw(width);
+      sketch.draw(width, tall);
       frame = null;
       if (visible && (busy || pointer)) start();
       else last = null;
@@ -74,14 +91,8 @@ export default function Sketch({
       const box = svg.getBoundingClientRect();
       return { x: event.clientX - box.left, y: event.clientY - box.top };
     };
-    const moveRing = (event) => {
-      if (!ringRef.current) return;
-      const { x, y } = locate(event);
-      ringRef.current.style.transform = `translate(${x}px, ${y}px)`;
-    };
     const onMove = (event) => {
       if (paused || !hoverable) return;
-      moveRing(event);
       pointer = locate(event);
       if (previous) {
         travel += Math.hypot(pointer.x - previous.x, pointer.y - previous.y);
@@ -92,6 +103,7 @@ export default function Sketch({
     const lose = () => {
       pointer = null;
       previous = null;
+      delete target.dataset.focused;
       sketch.leave?.();
       start();
     };
@@ -112,7 +124,20 @@ export default function Sketch({
     };
     const onDown = (event) => {
       if (paused || event.button !== 0) return;
-      sketch.press?.(locate(event), width);
+      if (aimable && event.pointerType === "touch") {
+        if (!event.isPrimary) return;
+        pointer = locate(event);
+        target.dataset.focused = ""; // the CSS stops drags from scrolling
+        sketch.focus?.();
+      } else {
+        sketch.press?.(locate(event), width, tall);
+      }
+      start();
+    };
+    const onUp = (event) => {
+      if (paused || !aimable || event.pointerType !== "touch") return;
+      if (!event.isPrimary || !("focused" in target.dataset)) return;
+      sketch.press?.(locate(event), width, tall);
       start();
     };
     const onKey = (event) => {
@@ -120,15 +145,17 @@ export default function Sketch({
       if (event.key !== " " && event.key !== "Enter") return;
       event.preventDefault();
       if (event.repeat) return;
-      sketch.press?.(null, width);
+      sketch.press?.(null, width, tall);
       start();
     };
 
     const resize = new ResizeObserver(([entry]) => {
       width = entry.contentRect.width;
+      tall = entry.contentRect.height;
       if (!width) return;
-      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-      sketch.draw(width);
+      svg.setAttribute("viewBox", `0 0 ${width} ${tall}`);
+      sketch.draw(width, tall);
+      start();
     });
     const intersection = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
@@ -154,7 +181,7 @@ export default function Sketch({
         last = null;
         travel = 0;
         sketch = create(svg);
-        if (width) sketch.draw(width);
+        if (width) sketch.draw(width, tall);
       } else {
         start();
       }
@@ -167,14 +194,13 @@ export default function Sketch({
         entrance.disconnect();
         svg.dataset.drawn = "in";
       },
-      { threshold: 0.4 }
+      { threshold: ENTRANCE }
     );
     if (drawn || paused) svg.dataset.drawn = "already";
     else if (!("drawn" in svg.dataset)) entrance.observe(svg);
 
     resize.observe(svg);
     intersection.observe(svg);
-    target.addEventListener("pointerenter", moveRing);
     target.addEventListener("pointermove", onMove);
     target.addEventListener("pointerleave", onLeave);
     target.addEventListener("pointercancel", lose);
@@ -182,8 +208,9 @@ export default function Sketch({
     window.addEventListener("blur", lose);
     window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("pointerdown", onDownAnywhere, true);
+    target.addEventListener("pointerdown", onDown);
+    target.addEventListener("pointerup", onUp);
     if (pressable) {
-      target.addEventListener("pointerdown", onDown);
       target.addEventListener("keydown", onKey);
     }
     return () => {
@@ -192,7 +219,6 @@ export default function Sketch({
       resize.disconnect();
       intersection.disconnect();
       entrance.disconnect();
-      target.removeEventListener("pointerenter", moveRing);
       target.removeEventListener("pointermove", onMove);
       target.removeEventListener("pointerleave", onLeave);
       target.removeEventListener("pointercancel", lose);
@@ -201,21 +227,26 @@ export default function Sketch({
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("pointerdown", onDownAnywhere, true);
       target.removeEventListener("pointerdown", onDown);
+      target.removeEventListener("pointerup", onUp);
       target.removeEventListener("keydown", onKey);
     };
-  }, [create, height, pressable, hoverable, drawn]);
+  }, [create, height, pressable, aimable, hoverable, drawn]);
 
   const Tag = pressable ? "button" : "div";
   return (
     <Tag
       className={styles.sketch}
       aria-label={label}
+      data-ring={!paused && hoverable ? "" : undefined}
       {...(pressable ? { type: "button", disabled: paused } : { role: "img" })}
     >
-      <svg ref={svgRef} style={{ height }} aria-hidden="true">
+      <svg
+        ref={svgRef}
+        style={{ "--height": `${height}px`, "--phone-height": `${phoneHeight}px` }}
+        aria-hidden="true"
+      >
         {children}
       </svg>
-      {!paused && hoverable && <span ref={ringRef} className={styles.ring} />}
     </Tag>
   );
 }

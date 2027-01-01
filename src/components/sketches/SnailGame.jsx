@@ -1,13 +1,24 @@
 "use client";
 
 import Sketch, { HEIGHT } from "./Sketch";
+import { findParts, show } from "./shared";
 
 const GROUND = HEIGHT - 10;
 const SNAIL_X = 44;
 const JUMP = 330; // pixels per second
 const GRAVITY = 1000;
 const START_SPEED = 150;
+const SPEED_UP = 5; // every second
 const MAX_SPEED = 320;
+const CRAWL = { stretch: 0.05, pace: 6 }; // pace is in pixels
+const MARKS = { start: 20, gap: 70, length: 8, below: 5 }; // on the ground
+
+const FIRST_BUG = 0.7; // fraction of the width
+const FIRST_GAP = 200; // pixels until the next enemy
+const GAP = { least: 1.3, extra: 1.4 }; // seconds between enemies
+const OFF_SCREEN = 20; // where enemies come and go
+const BIRDS = { after: 8, chance: 0.3, height: 52 }; // after is in seconds
+const FLAP = { size: 3, pace: 14 };
 const MOURN = 500; // ms before a press restarts, so a late jump doesn't
 
 // Drawn around the point where each one touches the ground.
@@ -26,6 +37,7 @@ const bird = (flap) =>
   `M-11 ${-4 + flap}Q-5 ${-9 + flap} 0 0Q5 ${-9 + flap} 11 ${-4 + flap}`;
 
 // Half-widths and heights a little smaller than the drawings, to be forgiving.
+const SNAIL_BOX = { half: 13, top: 21 };
 const BUG_BOX = { half: 9, bottom: 0, top: 13 };
 const BIRD_BOX = { half: 8, bottom: 50, top: 58 };
 
@@ -33,12 +45,7 @@ const BIRD_BOX = { half: 8, bottom: 50, top: 58 };
 // pressing jumps, and leaving pauses. At first,
 // a stickbug is on its way.
 function create(svg) {
-  const ground = svg.querySelector("[data-part=ground]");
-  const snail = svg.querySelector("[data-part=snail]");
-  const body = svg.querySelector("[data-part=body]");
-  const enemiesPath = svg.querySelector("[data-part=enemies]");
-  const score = svg.querySelector("[data-part=score]");
-  const gameOver = svg.querySelector("[data-part=game-over]");
+  const parts = findParts(svg);
 
   let state = "idle"; // idle, playing or over
   let time = 0;
@@ -53,8 +60,8 @@ function create(svg) {
 
   // The first frame, which the first game starts from.
   const pose = (width) => {
-    enemies = [{ x: width * 0.7, isBird: false }];
-    untilNext = 200;
+    enemies = [{ x: width * FIRST_BUG, isBird: false }];
+    untilNext = FIRST_GAP;
   };
 
   const reset = () => {
@@ -69,9 +76,9 @@ function create(svg) {
   const hits = ({ x, isBird }) => {
     const box = isBird ? BIRD_BOX : BUG_BOX;
     return (
-      Math.abs(x - SNAIL_X) < box.half + 13 &&
+      Math.abs(x - SNAIL_X) < box.half + SNAIL_BOX.half &&
       height < box.top &&
-      height + 21 > box.bottom
+      height + SNAIL_BOX.top > box.bottom
     );
   };
 
@@ -79,41 +86,38 @@ function create(svg) {
     draw(width) {
       if (state === "idle") pose(width);
       const marks = [];
-      for (let x = 20 - (distance % 70); x < width; x += 70) {
-        if (x > 0) marks.push(`M${x.toFixed(1)} ${GROUND + 5}h8`);
+      for (let x = MARKS.start - (distance % MARKS.gap); x < width; x += MARKS.gap) {
+        if (x > 0) marks.push(`M${x.toFixed(1)} ${GROUND + MARKS.below}h${MARKS.length}`);
       }
-      ground.setAttribute("d", `M0 ${GROUND}H${width}${marks.join("")}`);
+      parts.ground.setAttribute("d", `M0 ${GROUND}H${width}${marks.join("")}`);
 
-      const crawl = height ? 1 : 1 + 0.05 * Math.sin(distance / 6);
-      snail.setAttribute(
+      const crawl = height ? 1 : 1 + CRAWL.stretch * Math.sin(distance / CRAWL.pace);
+      parts.snail.setAttribute(
         "transform",
         `translate(${SNAIL_X} ${(GROUND - height).toFixed(1)}) scale(${crawl.toFixed(3)} 1)`
       );
       // Caught: the snail hides in its shell.
-      body.setAttribute("visibility", state === "over" ? "hidden" : "visible");
+      show(parts.body, state !== "over");
 
-      enemiesPath.replaceChildren(
+      parts.enemies.replaceChildren(
         ...enemies.map(({ x, isBird }) => {
           const path = document.createElementNS(svg.namespaceURI, "path");
           path.setAttribute(
             "d",
-            isBird ? bird(3 * Math.sin(time * 14)) : STICKBUG
+            isBird ? bird(FLAP.size * Math.sin(time * FLAP.pace)) : STICKBUG
           );
           path.setAttribute(
             "transform",
-            `translate(${x.toFixed(1)} ${GROUND - (isBird ? 52 : 0)})`
+            `translate(${x.toFixed(1)} ${GROUND - (isBird ? BIRDS.height : 0)})`
           );
           return path;
         })
       );
-      gameOver.setAttribute("x", width / 2);
-      gameOver.setAttribute(
-        "visibility",
-        state === "over" ? "visible" : "hidden"
-      );
-      score.setAttribute("x", width);
+      parts["game-over"].setAttribute("x", width / 2);
+      show(parts["game-over"], state === "over");
+      parts.score.setAttribute("x", width);
       const seconds = Math.floor(time);
-      score.textContent =
+      parts.score.textContent =
         state === "idle"
           ? ""
           : state === "playing" && !running
@@ -129,7 +133,7 @@ function create(svg) {
       if (!running) return false;
 
       time += seconds;
-      const speed = Math.min(START_SPEED + time * 5, MAX_SPEED);
+      const speed = Math.min(START_SPEED + time * SPEED_UP, MAX_SPEED);
       distance += speed * seconds;
 
       velocity -= GRAVITY * seconds;
@@ -141,11 +145,14 @@ function create(svg) {
 
       untilNext -= speed * seconds;
       if (untilNext <= 0) {
-        enemies.push({ x: width + 20, isBird: time > 8 && Math.random() < 0.3 });
-        untilNext = speed * (1.3 + Math.random() * 1.4);
+        enemies.push({
+          x: width + OFF_SCREEN,
+          isBird: time > BIRDS.after && Math.random() < BIRDS.chance,
+        });
+        untilNext = speed * (GAP.least + Math.random() * GAP.extra);
       }
       enemies.forEach((enemy) => (enemy.x -= speed * seconds));
-      enemies = enemies.filter(({ x }) => x > -20);
+      enemies = enemies.filter(({ x }) => x > -OFF_SCREEN);
 
       if (enemies.some(hits)) {
         state = "over";

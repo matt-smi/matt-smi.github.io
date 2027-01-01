@@ -1,6 +1,7 @@
 // Whether the drawings on the home page can be played with. They can until the
-// button is used, whatever the system's reduced-motion setting, since nothing
-// moves before it's hovered over or pressed. This doesn't touch CSS animations.
+// button is used, whatever the system's reduced-motion setting, since they wait
+// to be hovered over or pressed. The waveform drifts on its own, so it checks
+// that setting itself. This doesn't touch CSS animations.
 const KEY = "motion";
 const listeners = new Set();
 
